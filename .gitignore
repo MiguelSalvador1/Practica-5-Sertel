@@ -1,0 +1,6 @@
+flask/
+NOMBRE_ENTORNO_VIRTUAL/
+iroom/
+__pycache__/
+*.pyc
+.DS_Store
