@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+{% block head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block body %}
+{% if session.logged_in %}
+  <div id="historico">
+    <h2>Evolución Histórica de Sensores</h2>
+
+    <form method="GET" action="{{ url_for('historico') }}" style="margin-bottom: 15px;">
+      <label for="sensor"><strong>Selecciona un sensor:</strong></label>
+      <select name="sensor" id="sensor" onchange="this.form.submit()" style="padding: 5px; font-size: 14px;">
+        <option value="temperature" {% if sensor_actual == 'temperature' %}selected{% endif %}>Temperatura (°C)</option>
+        <option value="humidity" {% if sensor_actual == 'humidity' %}selected{% endif %}>Humedad (%)</option>
+        <option value="light" {% if sensor_actual == 'light' %}selected{% endif %}>Nivel de Luz</option>
+        <option value="sound" {% if sensor_actual == 'sound' %}selected{% endif %}>Nivel de Sonido</option>
+        <option value="motion" {% if sensor_actual == 'motion' %}selected{% endif %}>Movimiento</option>
+      </select>
+    </form>
+
+    <div style="background: white; padding: 10px; border-radius: 6px; margin-bottom: 20px;">
+      <canvas id="graficaSensor" height="120"></canvas>
+    </div>
+
+    <table border="1" cellpadding="6" cellspacing="0" style="width: 100%; border-collapse: collapse; background: white; text-align: center;">
+      <tr style="background-color: #377ba8; color: white;">
+        <th>Fecha y Hora</th>
+        <th>Valor registrado</th>
+      </tr>
+      {% for fila in registros %}
+      <tr>
+        <td>{{ fila[1] }}</td>
+        <td><strong>{{ fila[0] }}</strong></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <script type="text/javascript">
+    var ctx = document.getElementById('graficaSensor').getContext('2d');
+    var chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: {{ etiquetas | tojson }},
+        datasets: [{
+          label: 'Últimas 15 lecturas ({{ nombre_bonito }})',
+          data: {{ valores | tojson }},
+          borderColor: '#377ba8',
+          backgroundColor: 'rgba(55, 123, 168, 0.2)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.2
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+  </script>
+{% endif %}
+{% endblock %}

@@ -80,10 +80,53 @@ def main():
 		
 @app.route('/sensors')
 def sensors():
-	# PARTE 2A: REDIRIGIR A LA VISTA sensors.html
 	if not session.get('logged_in'):
 		return redirect(url_for('login'))
 	return render_template('sensors.html')
+
+
+# MEJORA OPCIONAL: EVOLUCIÓN HISTÓRICA DE SENSORES
+@app.route('/historico')
+def historico():
+	if not session.get('logged_in'):
+		return redirect(url_for('login'))
+
+	nombres_validos = {
+		'temperature': 'Temperatura',
+		'humidity': 'Humedad',
+		'light': 'Nivel de Luz',
+		'sound': 'Nivel de Sonido',
+		'motion': 'Movimiento'
+	}
+	sensor_actual = request.args.get('sensor', 'temperature')
+	if sensor_actual not in nombres_validos:
+		sensor_actual = 'temperature'
+
+	conn = mysql.connect()
+	cursor = conn.cursor()
+	cursor.execute("SELECT valor, time FROM sensors WHERE nombre=%s ORDER BY time DESC LIMIT 15", (sensor_actual,))
+	filas = cursor.fetchall()
+	cursor.close()
+	conn.close()
+
+	registros = []
+	for fila in filas:
+		hora_str = fila[1].strftime('%Y-%m-%d %H:%M:%S') if hasattr(fila[1], 'strftime') else str(fila[1])
+		registros.append((int(fila[0]), hora_str))
+
+	# Invertimos el orden para que la gráfica vaya de más antiguo a más reciente
+	registros_cronologicos = list(reversed(registros))
+	etiquetas = [r[1].split(' ')[-1] for r in registros_cronologicos]
+	valores = [r[0] for r in registros_cronologicos]
+
+	return render_template(
+		'historico.html',
+		sensor_actual=sensor_actual,
+		nombre_bonito=nombres_validos[sensor_actual],
+		registros=registros,
+		etiquetas=etiquetas,
+		valores=valores
+	)
 
 
 # PARTE 2B: FUNCIONALIDAD RECORTADORA DE URL
@@ -134,7 +177,6 @@ def iluminacion():
 
 @app.route('/setcolor', methods=['GET'])
 def setcolor():
-	# PARTE 3: GUARDAR EL COLOR EN LA BASE DE DATOS CUANDO SE RECIBE DESDE EL CLIENTE POR AJAX
 	color = request.args.get('color')
 	if color:
 		red = int('0x' + color[1:3], 16)
@@ -156,3 +198,4 @@ if __name__=='__main__':
 	with app.test_request_context():
 		app.debug = True
 		app.run(host ='0.0.0.0')
+
